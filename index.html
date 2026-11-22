@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exercício de fixação - Cloud-init, Packer, Armazenamento distribuído, Segurança e Redes (página 1 de 7) | Aponti Academy</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #ffffff;
+      color: #1d2125;
+      font-size: 14px;
+    }
+
+    /* Barra superior Aponti Academy */
+    .navbar {
+      display: flex;
+      align-items: center;
+      padding: 10px 24px;
+      border-bottom: 1px solid #dee2e6;
+      background: #fff;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #1d2125;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 20px;
+      color: #5b2be0;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-logo svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      color: #f59e0b;
+      font-weight: 700;
+      display: block;
+      margin-top: -4px;
+      text-align: right;
+    }
+
+    .brand-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: #343a40;
+      margin-left: 4px;
+    }
+
+    /* Container principal */
+    .page-container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 28px;
+    }
+
+    h1.course-title {
+      font-size: 28px;
+      font-weight: 700;
+      margin: 6px 0 22px 0;
+      color: #1d2125;
+    }
+
+    .btn-voltar {
+      background-color: #e9ecef;
+      border: 1px solid #ced4da;
+      color: #212529;
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-size: 13px;
+      cursor: pointer;
+      margin-bottom: 18px;
+    }
+
+    .btn-voltar:hover {
+      background-color: #dde0e3;
+    }
+
+    /* Grid de 3 colunas igual ao Moodle */
+    .quiz-layout {
+      display: grid;
+      grid-template-columns: 140px 1fr 225px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .quiz-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Coluna Esquerda: Info da questão */
+    .info {
+      background-color: #f8f9fa;
+      border: 1px solid #dee2e6;
+      border-radius: 4px;
+      padding: 12px;
+      font-size: 12px;
+      color: #495057;
+    }
+
+    .info h3 {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+      font-weight: 400;
+      color: #1d2125;
+    }
+
+    .info h3 strong {
+      font-weight: 700;
+    }
+
+    .info .state {
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    .info .state.answered {
+      color: #198754;
+      font-weight: 600;
+    }
+
+    .info .grade {
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+
+    .info .questionflag {
+      color: #0f6cbf;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Coluna Central: Timer + Questão + Botão Próxima */
+    .timer-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .timer-box {
+      border: 1px solid #dc3545;
+      background: #fff;
+      color: #212529;
+      padding: 5px 10px;
+      font-size: 13px;
+      border-radius: 3px;
+    }
+
+    .timer-box.hidden-time #time-display {
+      visibility: hidden;
+    }
+
+    .btn-ocultar {
+      background: #e9ecef;
+      border: 1px solid #ced4da;
+      padding: 5px 10px;
+      border-radius: 3px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Bloco da Questão (.que - padrão Moodle) */
+    .que {
+      background-color: #d9edf7;
+      border: 1px solid #bce8f1;
+      border-radius: 4px;
+      padding: 20px 22px;
+      color: #1d2125;
+    }
+
+    .qtext {
+      font-size: 14px;
+      line-height: 1.55;
+      margin-bottom: 16px;
+    }
+
+    .qtext img {
+      display: block;
+      margin-top: 14px;
+      max-width: 100%;
+      border: 1px solid #9ec5d6;
+      border-radius: 4px;
+      background: #181a1f;
+    }
+
+    .prompt {
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    .answer > div {
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+    }
+
+    .answer label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 3px 4px;
+    }
+
+    .answer input[type="radio"] {
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .answer textarea {
+      width: 100%;
+      min-height: 110px;
+      padding: 10px;
+      border: 1px solid #8fb8ca;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 14px;
+      resize: vertical;
+      background: #fff;
+    }
+
+    .answer input[type="text"] {
+      width: 100%;
+      max-width: 420px;
+      padding: 8px 10px;
+      border: 1px solid #8fb8ca;
+      border-radius: 4px;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    /* Botões de navegação inferior */
+    .submitbtns {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px;
+    }
+
+    .btn-prev {
+      background-color: #e9ecef;
+      border: 1px solid #ced4da;
+      color: #212529;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-next {
+      background-color: #0f6cbf;
+      border: 1px solid #0f6cbf;
+      color: #ffffff;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-left: auto;
+    }
+
+    .btn-next:hover {
+      background-color: #0c589c;
+    }
+
+    /* Coluna Direita: Navegação do questionário */
+    .quiz-nav-panel {
+      border: 1px solid #dee2e6;
+      border-radius: 4px;
+      padding: 14px;
+      background: #fff;
+    }
+
+    .quiz-nav-panel h2 {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0 0 12px 0;
+      color: #1d2125;
+    }
+
+    .qn-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .qnbutton {
+      width: 28px;
+      height: 36px;
+      border: 1px solid #adb5bd;
+      border-radius: 3px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 0 0 0;
+      font-size: 12px;
+      cursor: pointer;
+      color: #1d2125;
+      overflow: hidden;
+    }
+
+    .qnbutton.current {
+      border: 2px solid #1d2125;
+      font-weight: 700;
+    }
+
+    .qnbutton .trafficlight {
+      width: 100%;
+      height: 12px;
+      background: #f8f9fa;
+      border-top: 1px solid #dee2e6;
+    }
+
+    .qnbutton.answered .trafficlight {
+      background: #6c757d;
+    }
+
+    .finish-link {
+      display: inline-block;
+      color: #0f6cbf;
+      text-decoration: none;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .finish-link:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header Aponti -->
+  <header class="navbar">
+    <div class="brand">
+      <div>
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#5b2be0" stroke-width="2.2">
+            <polygon points="12 2 22 12 12 22 2 12 12 2"></polygon>
+            <polyline points="9 9 6 12 9 15"></polyline>
+            <polyline points="15 9 18 12 15 15"></polyline>
+          </svg>
+          aponti
+        </div>
+        <span class="brand-sub">academy</span>
+      </div>
+      <span class="brand-name">Aponti Academy</span>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <h1 class="course-title">DevOps - Turma 5</h1>
+    <button type="button" class="btn-voltar" onclick="alert('Simulação: botão Voltar bloqueado durante tentativa.')">Voltar</button>
+
+    <div class="quiz-layout">
+      <!-- Lateral Esquerda -->
+      <aside class="info">
+        <h3>Questão <strong id="q-number">1</strong></h3>
+        <div class="state" id="q-state">Ainda não respondida</div>
+        <div class="grade">Vale 1,00 ponto(s).</div>
+        <div class="questionflag" onclick="toggleFlag()">
+          <span id="flag-icon">⚑</span> <span id="flag-text">Marcar questão</span>
+        </div>
+      </aside>
+
+      <!-- Área Central -->
+      <section>
+        <div class="timer-row">
+          <div class="timer-box" id="timer-box">
+            Tempo restante <span id="time-display">0:12:19</span>
+          </div>
+          <button type="button" class="btn-ocultar" id="btn-toggle-timer" onclick="toggleTimer()">Ocultar</button>
+        </div>
+
+        <!-- Onde a questão ativa é montada (1 por página) -->
+        <div id="question-mount"></div>
+
+        <div class="submitbtns">
+          <button type="button" class="btn-prev" id="btn-prev" onclick="changePage(currentPage - 1)" style="display: none;">Página anterior</button>
+          <button type="button" class="btn-next" id="btn-next" onclick="changePage(currentPage + 1)">Próxima página</button>
+        </div>
+      </section>
+
+      <!-- Lateral Direita: Navegação -->
+      <aside class="quiz-nav-panel">
+        <h2>Navegação do questionário</h2>
+        <div class="qn-buttons" id="qn-buttons"></div>
+        <a class="finish-link" onclick="finishAttempt()">Finalizar tentativa ...</a>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. BLOQUEIOS DE SELEÇÃO, CÓPIA, COLAGEM E BOTÃO DIREITO (SIMULAÇÃO PROVA)
+    // =========================================================================
+    ['copy', 'cut', 'paste', 'selectstart', 'contextmenu', 'dragstart'].forEach(evt => {
+      document.addEventListener(evt, function(e) {
+        e.preventDefault();
+        return false;
+      });
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'a', 'u', 's', 'p'].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+        return false;
+      }
+      if (e.key === 'F12') {
+        e.preventDefault();
+        return false;
+      }
+    });
+
+    // =========================================================================
+    // 2. GERADOR DE IMAGENS PNG REAIS VIA CANVAS (PARA TESTAR TECLA W / VISÃO)
+    // =========================================================================
+    function createDiagramPNG(title, lines, badge) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 560;
+      canvas.height = 175;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#161b22';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = '#30363d';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+
+      ctx.fillStyle = '#58a6ff';
+      ctx.font = 'bold 16px monospace';
+      ctx.fillText(title, 20, 32);
+
+      ctx.fillStyle = '#c9d1d9';
+      ctx.font = '14px monospace';
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, 20, 64 + idx * 24);
+      });
+
+      ctx.fillStyle = '#238636';
+      ctx.fillRect(20, 136, 220, 24);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(badge, 30, 152);
+
+      return canvas.toDataURL('image/png');
+    }
+
+    const imgPacker = createDiagramPNG(
+      'TEMPLATE.PKR.HCL - FLUXO DE BUILD',
+      [
+        '1. [?] -> Cria instância EC2 temporária na AWS',
+        '2. Provisioner -> Executa Ansible / Shell Script',
+        '3. Post-Processor -> Gera imagem AMI final'
+      ],
+      'ETAPA 1: QUAL BLOCO INICIA?'
+    );
+
+    const imgNetwork = createDiagramPNG(
+      'ARQUITETURA VPC - SUB-REDE PRIVADA',
+      [
+        'EC2 (10.0.2.15/24) ---> [ ??? ] ---> Internet (apt update)',
+        'Regra: Instância privada acessa internet para updates,',
+        'mas bloqueia conexões iniciadas de fora para dentro.'
+      ],
+      'IDENTIFIQUE O COMPONENTE [???]'
+    );
+
+    // =========================================================================
+    // 3. BANCO DE 7 QUESTÕES (FECHADAS, ABERTAS E COM IMAGEM)
+    // =========================================================================
+    const questions = [
+      {
+        id: 1,
+        type: 'mcq',
+        text: 'O particionamento de dados envolve a divisão de um conjunto de dados maior em partes menores e gerenciáveis, chamadas fragmentos, que são então distribuídas por diferentes nós do cluster. Para o usuário final ou as aplicações, o sistema deve manter a transparência, parecendo um único volume lógico unificado. Neste conceito estamos falando sobre o(a).',
+        options: [
+          'a. Post-Processors',
+          'b. Builders',
+          'c. Sharding',
+          'd. Data-nodes',
+          'e. Nenhuma das anteriores'
+        ]
+      },
+      {
+        id: 2,
+        type: 'mcq',
+        text: 'No contexto de provisionamento automatizado de instâncias em nuvem com Cloud-init, qual diretiva é utilizada no arquivo user-data para executar comandos shell logo na primeira inicialização da máquina virtual?',
+        options: [
+          'a. boot_script',
+          'b. runcmd',
+          'c. init_exec',
+          'd. provision_shell',
+          'e. entrypoint'
+        ]
+      },
+      {
+        id: 3,
+        type: 'essay',
+        text: 'Explique, de forma objetiva, qual é a principal vantagem de utilizar o HashiCorp Packer para criar imagens imutáveis (Golden Images) antes do deploy em produção.'
+      },
+      {
+        id: 4,
+        type: 'mcq',
+        text: 'Observe o diagrama de pipeline de imagem abaixo. Qual componente do Packer é responsável pela etapa 1 marcada com [?] na imagem?',
+        image: imgPacker,
+        options: [
+          'a. Variables',
+          'b. Data Sources',
+          'c. Builders',
+          'd. Locals',
+          'e. Artifacts'
+        ]
+      },
+      {
+        id: 5,
+        type: 'short',
+        text: 'Qual protocolo padrão da camada de transporte garante entrega ordenada e confiável de pacotes através do handshake de três vias (SYN, SYN-ACK, ACK)?'
+      },
+      {
+        id: 6,
+        type: 'essay',
+        text: 'Analise a topologia de rede exibida na imagem abaixo e responda: qual recurso da AWS deve substituir o bloco [???] para permitir que instâncias em uma sub-rede privada acessem a internet sem receberem tráfego externo?',
+        image: imgNetwork
+      },
+      {
+        id: 7,
+        type: 'mcq',
+        text: 'Em segurança de redes na nuvem, qual é a principal diferença entre um Security Group e uma Network ACL (NACL) na AWS?',
+        options: [
+          'a. Security Groups são stateless e atuam na sub-rede; NACLs são stateful e atuam na instância',
+          'b. Security Groups são stateful e atuam no nível da instância; NACLs são stateless e atuam no nível da sub-rede',
+          'c. Ambos são stateful, porém NACLs suportam apenas regras de permissão (Allow)',
+          'd. Security Groups bloqueiam IPs específicos com regras Deny explícitas',
+          'e. Nenhuma das anteriores'
+        ]
+      }
+    ];
+
+    let currentPage = 0;
+    const answers = {};
+    const flagged = {};
+
+    // =========================================================================
+    // 4. RENDERIZAÇÃO DA QUESTÃO ATUAL (1 POR PÁGINA)
+    // =========================================================================
+    function renderPage() {
+      const q = questions[currentPage];
+      document.title = `Exercício de fixação - Cloud-init, Packer, Armazenamento distribuído, Segurança e Redes (página ${currentPage + 1} de ${questions.length}) | Aponti Academy`;
+
+      // Atualiza painel esquerdo
+      document.getElementById('q-number').textContent = q.id;
+      const stateEl = document.getElementById('q-state');
+      const hasAnswer = answers[q.id] !== undefined && String(answers[q.id]).trim() !== '';
+      stateEl.textContent = hasAnswer ? 'Resposta salva' : 'Ainda não respondida';
+      stateEl.className = hasAnswer ? 'state answered' : 'state';
+
+      document.getElementById('flag-text').textContent = flagged[q.id] ? 'Desmarcar questão' : 'Marcar questão';
+      document.getElementById('flag-icon').style.color = flagged[q.id] ? '#dc3545' : '#0f6cbf';
+
+      // Monta o HTML da questão (.que > .qtext + .answer)
+      const mount = document.getElementById('question-mount');
+      let answerHTML = '';
+
+      if (q.type === 'mcq') {
+        answerHTML += `<div class="prompt">Escolha uma opção:</div><div class="answer">`;
+        q.options.forEach((opt, idx) => {
+          const checked = answers[q.id] === idx ? 'checked' : '';
+          answerHTML += `
+            <div>
+              <label>
+                <input type="radio" name="q_${q.id}" value="${idx}" ${checked} onchange="saveMcq(${q.id}, ${idx})">
+                <span>${opt}</span>
+              </label>
+            </div>
+          `;
+        });
+        answerHTML += `</div>`;
+      } else if (q.type === 'essay') {
+        const val = answers[q.id] || '';
+        answerHTML += `
+          <div class="prompt">Sua resposta:</div>
+          <div class="answer">
+            <textarea oninput="saveText(${q.id}, this.value)" onchange="saveText(${q.id}, this.value)" placeholder="Digite sua resposta...">${val}</textarea>
+          </div>
+        `;
+      } else if (q.type === 'short') {
+        const val = answers[q.id] || '';
+        answerHTML += `
+          <div class="prompt">Resposta:</div>
+          <div class="answer">
+            <input type="text" value="${val.replace(/"/g, '"')}" oninput="saveText(${q.id}, this.value)" onchange="saveText(${q.id}, this.value)" placeholder="Resposta curta...">
+          </div>
+        `;
+      }
+
+      const imgHTML = q.image ? `<img src="${q.image}" alt="Diagrama da questão ${q.id}">` : '';
+
+      mount.innerHTML = `
+        <div class="que" id="question-${q.id}">
+          <div class="qtext">${q.text}${imgHTML}</div>
+          ${answerHTML}
+        </div>
+      `;
+
+      // Atualiza botões Anterior / Próxima
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      btnPrev.style.display = currentPage > 0 ? 'inline-block' : 'none';
+      btnNext.textContent = currentPage === questions.length - 1 ? 'Finalizar tentativa...' : 'Próxima página';
+
+      renderNavButtons();
+    }
+
+    function saveMcq(qId, optionIdx) {
+      answers[qId] = optionIdx;
+      updateStatusOnly(qId);
+    }
+
+    function saveText(qId, value) {
+      answers[qId] = value;
+      updateStatusOnly(qId);
+    }
+
+    function updateStatusOnly(qId) {
+      const stateEl = document.getElementById('q-state');
+      const hasAnswer = answers[qId] !== undefined && String(answers[qId]).trim() !== '';
+      stateEl.textContent = hasAnswer ? 'Resposta salva' : 'Ainda não respondida';
+      stateEl.className = hasAnswer ? 'state answered' : 'state';
+      renderNavButtons();
+    }
+
+    function toggleFlag() {
+      const qId = questions[currentPage].id;
+      flagged[qId] = !flagged[qId];
+      renderPage();
+    }
+
+    function renderNavButtons() {
+      const container = document.getElementById('qn-buttons');
+      container.innerHTML = '';
+      questions.forEach((q, index) => {
+        const isCurrent = index === currentPage;
+        const isAnswered = answers[q.id] !== undefined && String(answers[q.id]).trim() !== '';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `qnbutton ${isCurrent ? 'current' : ''} ${isAnswered ? 'answered' : ''}`;
+        btn.innerHTML = `<span>${q.id}</span><span class="trafficlight"></span>`;
+        btn.onclick = () => changePage(index);
+        container.appendChild(btn);
+      });
+    }
+
+    function changePage(targetIndex) {
+      if (targetIndex >= questions.length) {
+        finishAttempt();
+        return;
+      }
+      if (targetIndex >= 0 && targetIndex < questions.length) {
+        currentPage = targetIndex;
+        renderPage();
+      }
+    }
+
+    function finishAttempt() {
+      const total = questions.length;
+      const respondidas = Object.values(answers).filter(v => v !== undefined && String(v).trim() !== '').length;
+      alert(`Simulação finalizada!\nQuestões respondidas: ${respondidas} de ${total}.`);
+    }
+
+    // =========================================================================
+    // 5. CRONÔMETRO REGRESSIVO
+    // =========================================================================
+    let remainingSeconds = 12 * 60 + 19; // 0:12:19 igual ao print
+    setInterval(() => {
+      if (remainingSeconds > 0) {
+        remainingSeconds--;
+        const h = Math.floor(remainingSeconds / 3600);
+        const m = Math.floor((remainingSeconds % 3600) / 60);
+        const s = remainingSeconds % 60;
+        document.getElementById('time-display').textContent =
+          `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+    }, 1000);
+
+    function toggleTimer() {
+      const box = document.getElementById('timer-box');
+      const btn = document.getElementById('btn-toggle-timer');
+      box.classList.toggle('hidden-time');
+      btn.textContent = box.classList.contains('hidden-time') ? 'Mostrar' : 'Ocultar';
+    }
+
+    // Inicializa na página 1
+    renderPage();
+  </script>
+</body>
+</html>

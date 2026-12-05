@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Exercício de fixação - Cloud-init, Packer, Armazenamento distribuído, Segurança e Redes (página 1 de 7) | Aponti Academy</title>
+  <title>Exercício de fixação - Cloud-init, Packer, Armazenamento distribuído, Segurança e Redes (página 1 de 20) | Aponti Academy</title>
   <style>
     * {
       box-sizing: border-box;
@@ -13,12 +13,45 @@
       user-select: none;
     }
 
+    input[type="text"],
+    textarea {
+      -webkit-user-select: text;
+      -moz-user-select: text;
+      -ms-user-select: text;
+      user-select: text;
+    }
+
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background-color: #ffffff;
       color: #1d2125;
       font-size: 14px;
+    }
+
+    /* Aviso de bloqueio estilo Moodle */
+    .block-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background-color: #842029;
+      color: #ffffff;
+      border: 1px solid #f5c2c7;
+      padding: 10px 20px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+      z-index: 99999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .block-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
     /* Barra superior Aponti Academy */
@@ -308,14 +341,14 @@
     }
 
     .qn-buttons {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
       gap: 6px;
       margin-bottom: 14px;
     }
 
     .qnbutton {
-      width: 28px;
+      width: 100%;
       height: 36px;
       border: 1px solid #adb5bd;
       border-radius: 3px;
@@ -362,6 +395,11 @@
 </head>
 <body>
 
+  <!-- Aviso de Bloqueio -->
+  <div id="block-toast" class="block-toast" role="alert" aria-live="assertive">
+    Essa ação foi bloqueada
+  </div>
+
   <!-- Header Aponti -->
   <header class="navbar">
     <div class="brand">
@@ -382,7 +420,7 @@
 
   <main class="page-container">
     <h1 class="course-title">DevOps - Turma 5</h1>
-    <button type="button" class="btn-voltar" onclick="alert('Simulação: botão Voltar bloqueado durante tentativa.')">Voltar</button>
+    <button type="button" class="btn-voltar" onclick="showBlockWarning()">Voltar</button>
 
     <div class="quiz-layout">
       <!-- Lateral Esquerda -->
@@ -399,7 +437,7 @@
       <section>
         <div class="timer-row">
           <div class="timer-box" id="timer-box">
-            Tempo restante <span id="time-display">0:12:19</span>
+            Tempo restante <span id="time-display">0:35:00</span>
           </div>
           <button type="button" class="btn-ocultar" id="btn-toggle-timer" onclick="toggleTimer()">Ocultar</button>
         </div>
@@ -424,28 +462,59 @@
 
   <script>
     // =========================================================================
-    // 1. BLOQUEIOS DE SELEÇÃO, CÓPIA, COLAGEM E BOTÃO DIREITO (SIMULAÇÃO PROVA)
+    // 1. BLOQUEIOS DE SELEÇÃO, CÓPIA, COLAGEM E ATALHOS COM AVISO MOODLE
     // =========================================================================
-    ['copy', 'cut', 'paste', 'selectstart', 'contextmenu', 'dragstart'].forEach(evt => {
+    let toastTimeout = null;
+
+    function showBlockWarning() {
+      const toast = document.getElementById('block-toast');
+      if (!toast) return;
+      toast.textContent = 'Essa ação foi bloqueada';
+      toast.classList.add('visible');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('visible');
+      }, 2200);
+    }
+
+    ['copy', 'cut', 'paste', 'contextmenu', 'dragstart'].forEach(evt => {
       document.addEventListener(evt, function(e) {
         e.preventDefault();
+        e.stopPropagation();
+        showBlockWarning();
         return false;
-      });
+      }, true);
     });
+
+    document.addEventListener('selectstart', function(e) {
+      const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') {
+        return true;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      showBlockWarning();
+      return false;
+    }, true);
 
     document.addEventListener('keydown', function(e) {
-      if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'a', 'u', 's', 'p'].includes(e.key.toLowerCase())) {
+      const key = e.key.toLowerCase();
+      const isCtrlOrMeta = e.ctrlKey || e.metaKey;
+      const blockedCtrlKeys = ['c', 'v', 'x', 'a', 'u', 's', 'p'];
+      const isDevToolsShortcut =
+        e.key === 'F12' ||
+        (isCtrlOrMeta && e.shiftKey && ['i', 'j', 'c', 'k'].includes(key));
+
+      if ((isCtrlOrMeta && blockedCtrlKeys.includes(key)) || isDevToolsShortcut || e.key === 'PrintScreen') {
         e.preventDefault();
+        e.stopPropagation();
+        showBlockWarning();
         return false;
       }
-      if (e.key === 'F12') {
-        e.preventDefault();
-        return false;
-      }
-    });
+    }, true);
 
     // =========================================================================
-    // 2. GERADOR DE IMAGENS PNG REAIS VIA CANVAS (PARA TESTAR TECLA W / VISÃO)
+    // 2. GERADOR DE IMAGENS PNG REAIS VIA CANVAS (PARA TESTAR VISÃO / TECLA W)
     // =========================================================================
     function createDiagramPNG(title, lines, badge) {
       const canvas = document.createElement('canvas');
@@ -471,7 +540,7 @@
       });
 
       ctx.fillStyle = '#238636';
-      ctx.fillRect(20, 136, 220, 24);
+      ctx.fillRect(20, 136, 260, 24);
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 12px monospace';
       ctx.fillText(badge, 30, 152);
@@ -499,14 +568,35 @@
       'IDENTIFIQUE O COMPONENTE [???]'
     );
 
+    const imgKubernetes = createDiagramPNG(
+      'CLUSTER KUBERNETES - ROTEAMENTO HTTP/HTTPS',
+      [
+        'Cliente Externo ---> [ ??? ] ---> Service A (/api)',
+        '                             ---> Service B (/app)',
+        'Gerencia TLS e regras de host/path na borda do cluster.'
+      ],
+      'QUAL RECURSO K8S ATUA AQUI?'
+    );
+
+    const imgTerraform = createDiagramPNG(
+      'WORKFLOW IAC - TERRAFORM CLI',
+      [
+        '1. terraform init  -> Baixa providers e módulos',
+        '2. [ ??? ]         -> Compara estado atual e mostra diff',
+        '3. terraform apply -> Provisiona recursos na nuvem'
+      ],
+      'ETAPA 2: COMANDO DE PREVIEW?'
+    );
+
     // =========================================================================
-    // 3. BANCO DE 7 QUESTÕES (FECHADAS, ABERTAS E COM IMAGEM)
+    // 3. BANCO DE 20 QUESTÕES (10 FECHADAS E 10 ABERTAS INTERCALADAS)
+    //    Ímpares: Fechadas (mcq) | Pares: Abertas (essay / short)
     // =========================================================================
     const questions = [
       {
         id: 1,
         type: 'mcq',
-        text: 'O particionamento de dados envolve a divisão de um conjunto de dados maior em partes menores e gerenciáveis, chamadas fragmentos, que são então distribuídas por diferentes nós do cluster. Para o usuário final ou as aplicações, o sistema deve manter a transparência, parecendo um único volume lógico unificado. Neste conceito estamos falando sobre o(a).',
+        text: 'O particionamento de dados envolve a divisão de um conjunto de dados maior em partes menores e gerenciáveis, chamadas fragmentos, que são então distribuídas por diferentes nós do cluster. Para o usuário final ou as aplicações, o sistema deve manter a transparência, parecendo um único volume lógico unificado. Neste conceito estamos falando sobre o(a):',
         options: [
           'a. Post-Processors',
           'b. Builders',
@@ -517,6 +607,11 @@
       },
       {
         id: 2,
+        type: 'essay',
+        text: 'Explique, de forma objetiva, qual é a principal vantagem de utilizar o HashiCorp Packer para criar imagens imutáveis (Golden Images) antes do deploy em produção.'
+      },
+      {
+        id: 3,
         type: 'mcq',
         text: 'No contexto de provisionamento automatizado de instâncias em nuvem com Cloud-init, qual diretiva é utilizada no arquivo user-data para executar comandos shell logo na primeira inicialização da máquina virtual?',
         options: [
@@ -528,12 +623,12 @@
         ]
       },
       {
-        id: 3,
-        type: 'essay',
-        text: 'Explique, de forma objetiva, qual é a principal vantagem de utilizar o HashiCorp Packer para criar imagens imutáveis (Golden Images) antes do deploy em produção.'
+        id: 4,
+        type: 'short',
+        text: 'Qual protocolo padrão da camada de transporte garante entrega ordenada e confiável de pacotes através do handshake de três vias (SYN, SYN-ACK, ACK)?'
       },
       {
-        id: 4,
+        id: 5,
         type: 'mcq',
         text: 'Observe o diagrama de pipeline de imagem abaixo. Qual componente do Packer é responsável pela etapa 1 marcada com [?] na imagem?',
         image: imgPacker,
@@ -544,11 +639,6 @@
           'd. Locals',
           'e. Artifacts'
         ]
-      },
-      {
-        id: 5,
-        type: 'short',
-        text: 'Qual protocolo padrão da camada de transporte garante entrega ordenada e confiável de pacotes através do handshake de três vias (SYN, SYN-ACK, ACK)?'
       },
       {
         id: 6,
@@ -567,6 +657,115 @@
           'd. Security Groups bloqueiam IPs específicos com regras Deny explícitas',
           'e. Nenhuma das anteriores'
         ]
+      },
+      {
+        id: 8,
+        type: 'short',
+        text: 'Qual diretiva de comentário obrigatória deve constar na primeira linha de um arquivo user-data YAML para que o Cloud-init o interprete como configuração declarativa?'
+      },
+      {
+        id: 9,
+        type: 'mcq',
+        text: 'Em sistemas de armazenamento distribuído que utilizam algoritmos de consenso como Raft ou Paxos, qual condição é necessária para que o cluster confirme uma operação de escrita com segurança?',
+        options: [
+          'a. A gravação precisa ocorrer apenas no nó líder, sem replicação para seguidores',
+          'b. Todos os nós do cluster devem estar online simultaneamente sem exceção',
+          'c. A maioria simples dos nós (quórum) deve confirmar a persistência do registro',
+          'd. O cliente deve enviar a escrita diretamente para cada réplica de forma síncrona',
+          'e. Apenas nós de leitura (read-replicas) validam o hash da transação'
+        ]
+      },
+      {
+        id: 10,
+        type: 'essay',
+        text: 'Com base no diagrama de roteamento Kubernetes abaixo, identifique o recurso representado por [???] e explique qual é a sua função no gerenciamento de tráfego externo.',
+        image: imgKubernetes
+      },
+      {
+        id: 11,
+        type: 'mcq',
+        text: 'Durante a construção de uma imagem com HashiCorp Packer, qual bloco é executado após o provisionamento para compactar, enviar a imagem para um registro externo ou gerar metadados de manifesto?',
+        options: [
+          'a. Provisioners',
+          'b. Builders',
+          'c. Sources',
+          'd. Post-Processors',
+          'e. Communicators'
+        ]
+      },
+      {
+        id: 12,
+        type: 'short',
+        text: 'Qual é o número da porta TCP padrão utilizada pelo protocolo SSH para acesso remoto seguro a servidores Linux?'
+      },
+      {
+        id: 13,
+        type: 'mcq',
+        text: 'Ao aplicar o Princípio do Menor Privilégio (Least Privilege) em instâncias EC2 que precisam ler objetos de um bucket específico no Amazon S3, qual é a prática recomendada de segurança?',
+        options: [
+          'a. Armazenar Access Key e Secret Key em variáveis de ambiente dentro da AMI',
+          'b. Conceder a política AdministratorAccess para evitar falhas de permissão em produção',
+          'c. Associar uma IAM Role à instância com permissão restrita apenas de s3:GetObject no bucket específico',
+          'd. Tornar o bucket S3 público para leitura e restringir apenas por User-Agent',
+          'e. Gravar as credenciais IAM diretamente no script user-data do Cloud-init'
+        ]
+      },
+      {
+        id: 14,
+        type: 'essay',
+        text: 'Explique a diferença fundamental entre armazenamento em bloco (Block Storage, ex.: AWS EBS) e armazenamento de objetos (Object Storage, ex.: AWS S3) em relação à forma como os dados são organizados e acessados.'
+      },
+      {
+        id: 15,
+        type: 'mcq',
+        text: 'Observe o fluxo de trabalho do Terraform ilustrado na imagem. Qual comando deve preencher a etapa 2 marcada com [???]?',
+        image: imgTerraform,
+        options: [
+          'a. terraform validate',
+          'b. terraform plan',
+          'c. terraform refresh',
+          'd. terraform import',
+          'e. terraform fmt'
+        ]
+      },
+      {
+        id: 16,
+        type: 'short',
+        text: 'Qual formato de serialização de dados baseado em indentação é utilizado como padrão nos manifestos do Kubernetes e arquivos #cloud-config?'
+      },
+      {
+        id: 17,
+        type: 'mcq',
+        text: 'No protocolo HTTPS, qual é o papel principal do handshake TLS realizado antes da transferência dos dados da aplicação?',
+        options: [
+          'a. Substituir o protocolo TCP por UDP para reduzir a latência de pacotes',
+          'b. Autenticar a identidade do servidor via certificado digital e negociar chaves simétricas de sessão',
+          'c. Comprimir imagens estáticas no navegador sem necessidade de proxy reverso',
+          'd. Bloquear requisições HTTP GET provenientes de redes privadas',
+          'e. Realizar balanceamento de carga DNS entre múltiplas regiões'
+        ]
+      },
+      {
+        id: 18,
+        type: 'essay',
+        text: 'Descreva como o mecanismo de Health Check de um Application Load Balancer (ALB) atua em conjunto com um Auto Scaling Group quando uma instância da aplicação para de responder.'
+      },
+      {
+        id: 19,
+        type: 'mcq',
+        text: 'Em redes de containers Docker, qual é a principal característica do modo de rede "bridge" padrão em comparação com o modo "host"?',
+        options: [
+          'a. No modo bridge, o container compartilha diretamente a pilha de rede e portas do host sem isolamento',
+          'b. O modo bridge cria uma rede virtual isolada onde containers se comunicam por IP interno e exigem mapeamento de portas (-p) para exposição externa',
+          'c. O modo bridge desabilita o DNS interno entre containers na mesma rede',
+          'd. O modo host exige obrigatoriamente o uso de NAT para cada porta exposta',
+          'e. Ambos possuem exatamente o mesmo comportamento de isolamento de interfaces'
+        ]
+      },
+      {
+        id: 20,
+        type: 'short',
+        text: 'Qual sigla designa o sistema hierárquico responsável por traduzir nomes de domínio legíveis em endereços IP na internet?'
       }
     ];
 
@@ -704,7 +903,7 @@
     // =========================================================================
     // 5. CRONÔMETRO REGRESSIVO
     // =========================================================================
-    let remainingSeconds = 12 * 60 + 19; // 0:12:19 igual ao print
+    let remainingSeconds = 35 * 60;
     setInterval(() => {
       if (remainingSeconds > 0) {
         remainingSeconds--;

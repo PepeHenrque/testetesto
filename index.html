@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Exercício de fixação - Cloud-init, Packer, Armazenamento distribuído, Segurança e Redes (página 1 de 20) | Aponti Academy</title>
+  <title>Avaliação Prática - Arquitetura Cloud, Containers, IaC, Redes e Segurança (página 1 de 20) | Aponti Academy</title>
   <style>
     * {
       box-sizing: border-box;
@@ -186,7 +186,7 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
     }
 
     /* Coluna Central: Timer + Questão + Botão Próxima */
@@ -231,60 +231,104 @@
 
     .qtext {
       font-size: 14px;
-      line-height: 1.55;
+      line-height: 1.6;
       margin-bottom: 16px;
+    }
+
+    .qtext p {
+      margin: 0 0 10px 0;
+    }
+
+    .qtext ol.subquestions-list,
+    .qtext ul.subquestions-list {
+      margin: 10px 0 14px 0;
+      padding-left: 20px;
+    }
+
+    .qtext ol.subquestions-list li,
+    .qtext ul.subquestions-list li {
+      margin-bottom: 6px;
+      font-weight: 500;
     }
 
     .qtext img {
       display: block;
-      margin-top: 14px;
+      margin: 14px 0;
       max-width: 100%;
-      border: 1px solid #9ec5d6;
-      border-radius: 4px;
-      background: #181a1f;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      background: #0d1117;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
     }
 
     .prompt {
       margin-bottom: 10px;
       font-size: 14px;
+      font-weight: 600;
     }
 
     .answer > div {
-      margin-bottom: 8px;
+      margin-bottom: 9px;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
     }
 
     .answer label {
       display: inline-flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
       cursor: pointer;
       font-size: 14px;
+      line-height: 1.45;
       padding: 3px 4px;
     }
 
     .answer input[type="radio"] {
-      margin: 0;
+      margin: 3px 0 0 0;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .answer textarea {
       width: 100%;
-      min-height: 110px;
-      padding: 10px;
+      min-height: 135px;
+      padding: 10px 12px;
       border: 1px solid #8fb8ca;
       border-radius: 4px;
       font-family: inherit;
       font-size: 14px;
+      line-height: 1.5;
       resize: vertical;
       background: #fff;
     }
 
-    .answer input[type="text"] {
+    /* Sub-questões compostas (Moodle Cloze / Multi-campo) */
+    .subquestion-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .subquestion {
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid #a9d5e5;
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+
+    .subquestion-label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 13.5px;
+      color: #1d2125;
+    }
+
+    .subquestion input[type="text"] {
       width: 100%;
-      max-width: 420px;
-      padding: 8px 10px;
+      max-width: 540px;
+      padding: 7px 10px;
       border: 1px solid #8fb8ca;
       border-radius: 4px;
       font-size: 14px;
@@ -419,7 +463,7 @@
   </header>
 
   <main class="page-container">
-    <h1 class="course-title">DevOps - Turma 5</h1>
+    <h1 class="course-title">DevOps e Arquitetura Cloud - Avaliação Simulada</h1>
     <button type="button" class="btn-voltar" onclick="showBlockWarning()">Voltar</button>
 
     <div class="quiz-layout">
@@ -429,7 +473,10 @@
         <div class="state" id="q-state">Ainda não respondida</div>
         <div class="grade">Vale 1,00 ponto(s).</div>
         <div class="questionflag" onclick="toggleFlag()">
-          <span id="flag-icon">⚑</span> <span id="flag-text">Marcar questão</span>
+          <svg id="flag-svg" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M3 2v12M3 2h9l-1.8 3L12 8H3" />
+          </svg>
+          <span id="flag-text">Marcar questão</span>
         </div>
       </aside>
 
@@ -437,7 +484,7 @@
       <section>
         <div class="timer-row">
           <div class="timer-box" id="timer-box">
-            Tempo restante <span id="time-display">0:35:00</span>
+            Tempo restante <span id="time-display">0:45:00</span>
           </div>
           <button type="button" class="btn-ocultar" id="btn-toggle-timer" onclick="toggleTimer()">Ocultar</button>
         </div>
@@ -514,258 +561,645 @@
     }, true);
 
     // =========================================================================
-    // 2. GERADOR DE IMAGENS PNG REAIS VIA CANVAS (PARA TESTAR VISÃO / TECLA W)
+    // 2. GERADOR DE SCREENSHOTS DE CÓDIGO E TERMINAL VIA CANVAS (PNG REAL)
     // =========================================================================
-    function createDiagramPNG(title, lines, badge) {
+    function createCodeScreenshotPNG(filename, langTag, codeLines) {
       const canvas = document.createElement('canvas');
-      canvas.width = 560;
-      canvas.height = 175;
+      const lineHeight = 22;
+      const headerHeight = 38;
+      const paddingBottom = 18;
+      canvas.width = 680;
+      canvas.height = headerHeight + codeLines.length * lineHeight + paddingBottom;
       const ctx = canvas.getContext('2d');
 
-      ctx.fillStyle = '#161b22';
+      // Fundo principal estilo editor escuro
+      ctx.fillStyle = '#0d1117';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+      // Barra superior do arquivo
+      ctx.fillStyle = '#161b22';
+      ctx.fillRect(0, 0, canvas.width, headerHeight);
+
+      // Borda inferior da barra
       ctx.strokeStyle = '#30363d';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, headerHeight);
+      ctx.lineTo(canvas.width, headerHeight);
+      ctx.stroke();
 
-      ctx.fillStyle = '#58a6ff';
-      ctx.font = 'bold 16px monospace';
-      ctx.fillText(title, 20, 32);
-
-      ctx.fillStyle = '#c9d1d9';
-      ctx.font = '14px monospace';
-      lines.forEach((line, idx) => {
-        ctx.fillText(line, 20, 64 + idx * 24);
+      // Indicadores visuais da janela
+      const dotColors = ['#ff5f56', '#ffbd2e', '#27c93f'];
+      dotColors.forEach((color, idx) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(18 + idx * 16, 19, 5, 0, Math.PI * 2);
+        ctx.fill();
       });
 
-      ctx.fillStyle = '#238636';
-      ctx.fillRect(20, 136, 260, 24);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 12px monospace';
-      ctx.fillText(badge, 30, 152);
+      // Nome do arquivo e linguagem
+      ctx.fillStyle = '#e6edf3';
+      ctx.font = 'bold 13px Consolas, "Courier New", monospace';
+      ctx.fillText(filename, 74, 23);
+
+      ctx.fillStyle = '#8b949e';
+      ctx.font = '12px Consolas, "Courier New", monospace';
+      const tagWidth = ctx.measureText(langTag).width;
+      ctx.fillText(langTag, canvas.width - tagWidth - 18, 23);
+
+      // Gutter de numeração de linhas
+      ctx.fillStyle = '#11161d';
+      ctx.fillRect(0, headerHeight + 1, 44, canvas.height - headerHeight);
+
+      // Renderiza cada linha com destaque sintático simples
+      ctx.font = '13px Consolas, "Courier New", monospace';
+      codeLines.forEach((item, idx) => {
+        const y = headerHeight + 22 + idx * lineHeight;
+
+        // Número da linha
+        ctx.fillStyle = '#484f58';
+        const lineNum = String(idx + 1).padStart(2, ' ');
+        ctx.fillText(lineNum, 14, y);
+
+        // Cor por tipo de linha
+        const text = typeof item === 'string' ? item : item.text;
+        const type = typeof item === 'string' ? 'normal' : item.type;
+
+        if (type === 'comment') {
+          ctx.fillStyle = '#8b949e';
+        } else if (type === 'keyword') {
+          ctx.fillStyle = '#ff7b72';
+        } else if (type === 'string') {
+          ctx.fillStyle = '#a5d6ff';
+        } else if (type === 'highlight') {
+          ctx.fillStyle = '#7ee787';
+        } else if (type === 'warn') {
+          ctx.fillStyle = '#ffa657';
+        } else if (type === 'error') {
+          ctx.fillStyle = '#f85149';
+        } else {
+          ctx.fillStyle = '#c9d1d9';
+        }
+
+        ctx.fillText(text, 56, y);
+      });
 
       return canvas.toDataURL('image/png');
     }
 
-    const imgPacker = createDiagramPNG(
-      'TEMPLATE.PKR.HCL - FLUXO DE BUILD',
-      [
-        '1. [?] -> Cria instância EC2 temporária na AWS',
-        '2. Provisioner -> Executa Ansible / Shell Script',
-        '3. Post-Processor -> Gera imagem AMI final'
-      ],
-      'ETAPA 1: QUAL BLOCO INICIA?'
-    );
+    // 14 Imagens novas e variadas de código e terminal
+    const imgDockerfile = createCodeScreenshotPNG('Dockerfile', 'Docker Multi-Stage', [
+      { text: 'FROM node:20-alpine AS builder', type: 'keyword' },
+      { text: 'WORKDIR /app', type: 'normal' },
+      { text: 'COPY package*.json ./', type: 'normal' },
+      { text: 'RUN npm ci --only=production', type: 'string' },
+      { text: 'COPY . .', type: 'normal' },
+      { text: 'RUN npm run build', type: 'string' },
+      { text: '', type: 'normal' },
+      { text: 'FROM node:20-alpine AS runtime', type: 'keyword' },
+      { text: 'WORKDIR /srv/app', type: 'normal' },
+      { text: 'COPY --from=builder /app/dist ./dist', type: 'highlight' },
+      { text: 'COPY --from=builder /app/node_modules ./node_modules', type: 'highlight' },
+      { text: 'USER node', type: 'warn' },
+      { text: 'EXPOSE 3000', type: 'normal' },
+      { text: 'CMD ["node", "dist/server.js"]', type: 'string' }
+    ]);
 
-    const imgNetwork = createDiagramPNG(
-      'ARQUITETURA VPC - SUB-REDE PRIVADA',
-      [
-        'EC2 (10.0.2.15/24) ---> [ ??? ] ---> Internet (apt update)',
-        'Regra: Instância privada acessa internet para updates,',
-        'mas bloqueia conexões iniciadas de fora para dentro.'
-      ],
-      'IDENTIFIQUE O COMPONENTE [???]'
-    );
+    const imgK8sDeployment = createCodeScreenshotPNG('deployment.yaml', 'Kubernetes YAML', [
+      { text: 'apiVersion: apps/v1', type: 'keyword' },
+      { text: 'kind: Deployment', type: 'keyword' },
+      { text: 'metadata:', type: 'normal' },
+      { text: '  name: checkout-service', type: 'string' },
+      { text: 'spec:', type: 'normal' },
+      { text: '  replicas: 4', type: 'highlight' },
+      { text: '  template:', type: 'normal' },
+      { text: '    spec:', type: 'normal' },
+      { text: '      containers:', type: 'normal' },
+      { text: '      - name: checkout-api', type: 'string' },
+      { text: '        image: registry.corp.io/checkout:2.4.1', type: 'string' },
+      { text: '        resources:', type: 'normal' },
+      { text: '          limits:', type: 'normal' },
+      { text: '            memory: "256Mi"', type: 'warn' },
+      { text: '            cpu: "500m"', type: 'warn' },
+      { text: '        readinessProbe:', type: 'highlight' },
+      { text: '          httpGet: { path: /ready, port: 8080 }', type: 'normal' },
+      { text: '        livenessProbe:', type: 'highlight' },
+      { text: '          httpGet: { path: /healthz, port: 8080 }', type: 'normal' }
+    ]);
 
-    const imgKubernetes = createDiagramPNG(
-      'CLUSTER KUBERNETES - ROTEAMENTO HTTP/HTTPS',
-      [
-        'Cliente Externo ---> [ ??? ] ---> Service A (/api)',
-        '                             ---> Service B (/app)',
-        'Gerencia TLS e regras de host/path na borda do cluster.'
-      ],
-      'QUAL RECURSO K8S ATUA AQUI?'
-    );
+    const imgTerraformS3 = createCodeScreenshotPNG('storage.tf', 'Terraform HCL', [
+      { text: 'resource "aws_s3_bucket" "audit_logs" {', type: 'keyword' },
+      { text: '  bucket = "corp-prod-audit-logs-2026"', type: 'string' },
+      { text: '}', type: 'normal' },
+      { text: '', type: 'normal' },
+      { text: 'resource "aws_s3_bucket_public_access_block" "block_all" {', type: 'keyword' },
+      { text: '  bucket                  = aws_s3_bucket.audit_logs.id', type: 'normal' },
+      { text: '  block_public_acls       = true', type: 'highlight' },
+      { text: '  block_public_policy     = true', type: 'highlight' },
+      { text: '  ignore_public_acls      = true', type: 'highlight' },
+      { text: '  restrict_public_buckets = true', type: 'highlight' },
+      { text: '}', type: 'normal' },
+      { text: '', type: 'normal' },
+      { text: 'resource "aws_s3_bucket_lifecycle_configuration" "ttl" {', type: 'keyword' },
+      { text: '  bucket = aws_s3_bucket.audit_logs.id', type: 'normal' },
+      { text: '  rule {', type: 'normal' },
+      { text: '    id     = "expire-old-logs"', type: 'string' },
+      { text: '    status = "Enabled"', type: 'string' },
+      { text: '    expiration { days = 90 }', type: 'warn' },
+      { text: '  }', type: 'normal' },
+      { text: '}', type: 'normal' },
+      { text: '', type: 'normal' },
+      { text: 'output "audit_bucket_arn" {', type: 'keyword' },
+      { text: '  value = aws_s3_bucket.audit_logs.arn', type: 'highlight' },
+      { text: '}', type: 'normal' }
+    ]);
 
-    const imgTerraform = createDiagramPNG(
-      'WORKFLOW IAC - TERRAFORM CLI',
-      [
-        '1. terraform init  -> Baixa providers e módulos',
-        '2. [ ??? ]         -> Compara estado atual e mostra diff',
-        '3. terraform apply -> Provisiona recursos na nuvem'
-      ],
-      'ETAPA 2: COMANDO DE PREVIEW?'
-    );
+    const imgGithubActions = createCodeScreenshotPNG('.github/workflows/ci.yml', 'GitHub Actions', [
+      { text: 'name: Build and Deploy Service', type: 'keyword' },
+      { text: 'on:', type: 'keyword' },
+      { text: '  push:', type: 'normal' },
+      { text: '    branches: [ "main" ]', type: 'string' },
+      { text: 'jobs:', type: 'keyword' },
+      { text: '  unit-tests:', type: 'highlight' },
+      { text: '    runs-on: ubuntu-latest', type: 'normal' },
+      { text: '    steps:', type: 'normal' },
+      { text: '      - uses: actions/checkout@v4', type: 'string' },
+      { text: '      - run: pytest --cov=app tests/', type: 'normal' },
+      { text: '  publish-image:', type: 'highlight' },
+      { text: '    needs: unit-tests', type: 'warn' },
+      { text: '    runs-on: ubuntu-latest', type: 'normal' },
+      { text: '    steps:', type: 'normal' },
+      { text: '      - uses: actions/checkout@v4', type: 'string' },
+      { text: '      - name: Login Registry', type: 'normal' },
+      { text: '        run: echo "${{ secrets.REGISTRY_TOKEN }}" | docker login -u ci --password-stdin', type: 'string' },
+      { text: '      - run: docker build -t corp/orders:${{ github.sha }} .', type: 'normal' }
+    ]);
+
+    const imgPythonCache = createCodeScreenshotPNG('catalog_service.py', 'Python 3.12', [
+      { text: 'def get_product(product_id: str) -> tuple[dict, int]:', type: 'keyword' },
+      { text: '    cache_key = f"product:{product_id}"', type: 'string' },
+      { text: '    cached = redis_client.get(cache_key)', type: 'highlight' },
+      { text: '    if cached:', type: 'keyword' },
+      { text: '        return json.loads(cached), 200', type: 'normal' },
+      { text: '    try:', type: 'keyword' },
+      { text: '        row = db.execute("SELECT id, price FROM products WHERE id = :id", {"id": product_id}).first()', type: 'normal' },
+      { text: '        if not row:', type: 'keyword' },
+      { text: '            return {"error": "not_found"}, 404', type: 'warn' },
+      { text: '        payload = {"id": row.id, "price": float(row.price)}', type: 'normal' },
+      { text: '        redis_client.setex(cache_key, 300, json.dumps(payload))', type: 'highlight' },
+      { text: '        return payload, 200', type: 'normal' },
+      { text: '    except OperationalError:', type: 'keyword' },
+      { text: '        return {"error": "database_unavailable"}, 503', type: 'error' }
+    ]);
+
+    const imgNginxConf = createCodeScreenshotPNG('/etc/nginx/conf.d/gateway.conf', 'Nginx Config', [
+      { text: 'upstream backend_pool {', type: 'keyword' },
+      { text: '    least_conn;', type: 'highlight' },
+      { text: '    server 10.0.1.10:8080 max_fails=3 fail_timeout=30s;', type: 'normal' },
+      { text: '    server 10.0.1.11:8080 max_fails=3 fail_timeout=30s;', type: 'normal' },
+      { text: '}', type: 'normal' },
+      { text: 'server {', type: 'keyword' },
+      { text: '    listen 443 ssl;', type: 'normal' },
+      { text: '    server_name api.empresa.com.br;', type: 'string' },
+      { text: '    location /v1/ {', type: 'keyword' },
+      { text: '        proxy_pass http://backend_pool;', type: 'highlight' },
+      { text: '        proxy_set_header Host $host;', type: 'warn' },
+      { text: '        proxy_set_header X-Real-IP $remote_addr;', type: 'warn' },
+      { text: '        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;', type: 'warn' },
+      { text: '    }', type: 'normal' },
+      { text: '}', type: 'normal' }
+    ]);
+
+    const imgKubectlLog = createCodeScreenshotPNG('terminal: kubectl describe pod', 'Shell / CLI', [
+      { text: '$ kubectl get pods -n payments', type: 'comment' },
+      { text: 'NAME                            READY   STATUS             RESTARTS   AGE', type: 'normal' },
+      { text: 'api-payments-7d9f8c6b4-x92kp    0/1     CrashLoopBackOff   6          14m', type: 'error' },
+      { text: '', type: 'normal' },
+      { text: '$ kubectl describe pod api-payments-7d9f8c6b4-x92kp -n payments', type: 'comment' },
+      { text: 'Last State:     Terminated', type: 'normal' },
+      { text: '  Reason:       OOMKilled', type: 'error' },
+      { text: '  Exit Code:    137', type: 'warn' },
+      { text: 'Limits:', type: 'normal' },
+      { text: '  memory:       128Mi', type: 'highlight' },
+      { text: 'Requests:', type: 'normal' },
+      { text: '  memory:       64Mi', type: 'normal' }
+    ]);
+
+    const imgDockerCompose = createCodeScreenshotPNG('docker-compose.yml', 'Compose YAML', [
+      { text: 'services:', type: 'keyword' },
+      { text: '  api:', type: 'highlight' },
+      { text: '    image: corp/billing-api:1.8.0', type: 'string' },
+      { text: '    depends_on:', type: 'normal' },
+      { text: '      db:', type: 'normal' },
+      { text: '        condition: service_healthy', type: 'warn' },
+      { text: '    networks: [ backend_net ]', type: 'normal' },
+      { text: '  db:', type: 'highlight' },
+      { text: '    image: postgres:16-alpine', type: 'string' },
+      { text: '    volumes:', type: 'normal' },
+      { text: '      - pg_billing_data:/var/lib/postgresql/data', type: 'string' },
+      { text: '    healthcheck:', type: 'normal' },
+      { text: '      test: ["CMD-SHELL", "pg_isready -U postgres"]', type: 'normal' },
+      { text: '    networks: [ backend_net ]', type: 'normal' },
+      { text: 'networks:', type: 'keyword' },
+      { text: '  backend_net:', type: 'normal' },
+      { text: '    internal: true', type: 'warn' },
+      { text: 'volumes:', type: 'keyword' },
+      { text: '  pg_billing_data:', type: 'highlight' }
+    ]);
+
+    const imgBashDeploy = createCodeScreenshotPNG('scripts/deploy.sh', 'Bash Script', [
+      { text: '#!/usr/bin/env bash', type: 'comment' },
+      { text: 'set -euo pipefail', type: 'warn' },
+      { text: '', type: 'normal' },
+      { text: 'NAMESPACE="production"', type: 'string' },
+      { text: 'TAG="${IMAGE_TAG:?Erro: IMAGE_TAG nao definida}"', type: 'highlight' },
+      { text: '', type: 'normal' },
+      { text: 'kubectl set image deployment/web-app web="corp/web:${TAG}" -n "${NAMESPACE}"', type: 'normal' },
+      { text: '', type: 'normal' },
+      { text: 'if ! kubectl rollout status deployment/web-app -n "${NAMESPACE}" --timeout=90s; then', type: 'keyword' },
+      { text: '  echo "Falha no rollout. Executando rollback..."', type: 'error' },
+      { text: '  kubectl rollout undo deployment/web-app -n "${NAMESPACE}"', type: 'warn' },
+      { text: '  exit 1', type: 'error' },
+      { text: 'fi', type: 'keyword' }
+    ]);
+
+    const imgIamPolicy = createCodeScreenshotPNG('s3-governance-policy.json', 'AWS IAM JSON', [
+      { text: '{', type: 'normal' },
+      { text: '  "Version": "2012-10-17",', type: 'normal' },
+      { text: '  "Statement": [', type: 'keyword' },
+      { text: '    {', type: 'normal' },
+      { text: '      "Effect": "Allow",', type: 'highlight' },
+      { text: '      "Action": ["s3:GetObject", "s3:PutObject"],', type: 'string' },
+      { text: '      "Resource": "arn:aws:s3:::empresa-dados-prod/*"', type: 'string' },
+      { text: '    },', type: 'normal' },
+      { text: '    {', type: 'normal' },
+      { text: '      "Effect": "Deny",', type: 'error' },
+      { text: '      "Action": "s3:DeleteObject",', type: 'warn' },
+      { text: '      "Resource": "arn:aws:s3:::empresa-dados-prod/*",', type: 'string' },
+      { text: '      "Condition": {', type: 'keyword' },
+      { text: '        "Bool": { "aws:MultiFactorAuthPresent": "false" }', type: 'warn' },
+      { text: '      }', type: 'normal' },
+      { text: '    }', type: 'normal' },
+      { text: '  ]', type: 'keyword' },
+      { text: '}', type: 'normal' }
+    ]);
+
+    const imgSqlAudit = createCodeScreenshotPNG('transferencia.sql', 'PostgreSQL', [
+      { text: 'CREATE INDEX idx_pedidos_cliente_data ON pedidos (cliente_id, criado_em);', type: 'highlight' },
+      { text: '', type: 'normal' },
+      { text: 'BEGIN;', type: 'keyword' },
+      { text: 'SELECT saldo FROM contas WHERE id = 10 FOR UPDATE;', type: 'warn' },
+      { text: 'UPDATE contas SET saldo = saldo - 500.00 WHERE id = 10;', type: 'normal' },
+      { text: 'UPDATE contas SET saldo = saldo + 500.00 WHERE id = 25;', type: 'normal' },
+      { text: 'COMMIT;', type: 'keyword' }
+    ]);
+
+    const imgLinuxNet = createCodeScreenshotPNG('terminal: ss & iptables', 'Linux Network', [
+      { text: '$ ss -tulpn', type: 'comment' },
+      { text: 'Netid  State   Local Address:Port   Process', type: 'normal' },
+      { text: 'tcp    LISTEN  127.0.0.1:5432       users:(("postgres",pid=912))', type: 'warn' },
+      { text: 'tcp    LISTEN  0.0.0.0:8080         users:(("java",pid=1408))', type: 'highlight' },
+      { text: '', type: 'normal' },
+      { text: '$ iptables -L INPUT -n', type: 'comment' },
+      { text: 'Chain INPUT (policy DROP)', type: 'error' },
+      { text: 'target     prot opt source       destination', type: 'normal' },
+      { text: 'ACCEPT     tcp  --  0.0.0.0/0    0.0.0.0/0    tcp dpt:8080', type: 'highlight' }
+    ]);
+
+    const imgAnsiblePlaybook = createCodeScreenshotPNG('hardening-ssh.yml', 'Ansible YAML', [
+      { text: '- name: Aplicar hardening basico no servidor SSH', type: 'keyword' },
+      { text: '  hosts: webservers', type: 'normal' },
+      { text: '  become: true', type: 'warn' },
+      { text: '  tasks:', type: 'keyword' },
+      { text: '    - name: Desabilitar login remoto como root', type: 'normal' },
+      { text: '      ansible.builtin.lineinfile:', type: 'highlight' },
+      { text: '        path: /etc/ssh/sshd_config', type: 'string' },
+      { text: '        regexp: "^#?PermitRootLogin"', type: 'string' },
+      { text: '        line: "PermitRootLogin no"', type: 'string' },
+      { text: '      notify: Reiniciar SSH', type: 'warn' },
+      { text: '  handlers:', type: 'keyword' },
+      { text: '    - name: Reiniciar SSH', type: 'highlight' },
+      { text: '      ansible.builtin.service:', type: 'normal' },
+      { text: '        name: sshd', type: 'string' },
+      { text: '        state: restarted', type: 'string' }
+    ]);
+
+    const imgTfBackend = createCodeScreenshotPNG('backend.tf', 'Terraform State', [
+      { text: 'terraform {', type: 'keyword' },
+      { text: '  backend "s3" {', type: 'highlight' },
+      { text: '    bucket         = "corp-tf-state-prod"', type: 'string' },
+      { text: '    key            = "vpc-core/terraform.tfstate"', type: 'string' },
+      { text: '    region         = "us-east-1"', type: 'string' },
+      { text: '    dynamodb_table = "terraform-state-locks"', type: 'warn' },
+      { text: '    encrypt        = true', type: 'highlight' },
+      { text: '  }', type: 'normal' },
+      { text: '}', type: 'keyword' }
+    ]);
 
     // =========================================================================
-    // 3. BANCO DE 20 QUESTÕES (10 FECHADAS E 10 ABERTAS INTERCALADAS)
-    //    Ímpares: Fechadas (mcq) | Pares: Abertas (essay / short)
+    // 3. BANCO DE 20 QUESTÕES INTERCALADAS (10 FECHADAS + 10 ABERTAS)
+    //    TODAS COM MÚLTIPLAS PERGUNTAS NO ENUNCIADO E IMAGENS DE CÓDIGO
     // =========================================================================
     const questions = [
       {
         id: 1,
         type: 'mcq',
-        text: 'O particionamento de dados envolve a divisão de um conjunto de dados maior em partes menores e gerenciáveis, chamadas fragmentos, que são então distribuídas por diferentes nós do cluster. Para o usuário final ou as aplicações, o sistema deve manter a transparência, parecendo um único volume lógico unificado. Neste conceito estamos falando sobre o(a):',
+        intro: 'Analise o Dockerfile apresentado na imagem abaixo e responda às três perguntas a seguir:',
+        subquestions: [
+          '1) Qual técnica de construção de imagem está sendo aplicada com o uso de dois blocos FROM distintos?',
+          '2) O que a instrução COPY --from=builder nas linhas 10 e 11 realiza durante o build?',
+          '3) Qual o propósito de segurança da diretiva USER node na linha 12?'
+        ],
+        image: imgDockerfile,
         options: [
-          'a. Post-Processors',
-          'b. Builders',
-          'c. Sharding',
-          'd. Data-nodes',
-          'e. Nenhuma das anteriores'
+          'a. 1) Multi-stage build | 2) Copia apenas os artefatos compilados e dependências do estágio builder para a imagem final | 3) Evita que o processo da aplicação execute como root dentro do container',
+          'b. 1) Sidecar pattern | 2) Sincroniza volumes em tempo real entre dois containers ativos | 3) Instala o runtime do Node.js no sistema operacional hospedeiro',
+          'c. 1) Docker-in-Docker | 2) Clona o repositório remoto do GitHub durante a inicialização | 3) Libera a porta 3000 no firewall do host Linux',
+          'd. 1) Squash build | 2) Apaga o cache de camadas do daemon Docker | 3) Concede privilégios administrativos de superusuário ao container',
+          'e. 1) Blue-Green build | 2) Executa testes unitários dentro da imagem de produção | 3) Cria uma rede bridge isolada para o serviço'
         ]
       },
       {
         id: 2,
         type: 'essay',
-        text: 'Explique, de forma objetiva, qual é a principal vantagem de utilizar o HashiCorp Packer para criar imagens imutáveis (Golden Images) antes do deploy em produção.'
+        intro: 'Observe atentamente o manifesto Kubernetes (deployment.yaml) exibido na imagem e responda às três perguntas abaixo:',
+        subquestions: [
+          '1) Qual a diferença prática de comportamento no cluster quando a readinessProbe falha em comparação a quando a livenessProbe falha nesse Pod?',
+          '2) O que acontecerá com o container checkout-api caso o consumo de RAM ultrapasse o limite de 256Mi definido em resources.limits.memory?',
+          '3) Quantas réplicas estão configuradas para rodar em estado desejado e qual componente do Control Plane garante continuamente essa quantidade?'
+        ],
+        image: imgK8sDeployment
       },
       {
         id: 3,
         type: 'mcq',
-        text: 'No contexto de provisionamento automatizado de instâncias em nuvem com Cloud-init, qual diretiva é utilizada no arquivo user-data para executar comandos shell logo na primeira inicialização da máquina virtual?',
+        intro: 'Considere o projeto de resiliência de uma arquitetura de microsserviços em nuvem e responda às três questões abaixo:',
+        subquestions: [
+          '1) Qual padrão interrompe temporariamente chamadas a um serviço externo instável para evitar esgotamento de threads e falhas em cascata?',
+          '2) Qual propriedade garante que o reenvio de uma mesma requisição de pagamento com chave única não gere cobrança duplicada?',
+          '3) Qual componente centraliza roteamento de borda, autenticação JWT e rate limiting antes dos serviços internos?'
+        ],
         options: [
-          'a. boot_script',
-          'b. runcmd',
-          'c. init_exec',
-          'd. provision_shell',
-          'e. entrypoint'
+          'a. 1) Service Mesh | 2) Consistência eventual | 3) Ingress Controller apenas de camada 4',
+          'b. 1) Circuit Breaker | 2) Idempotência | 3) API Gateway',
+          'c. 1) Bulkhead | 2) Sharding horizontal | 3) NAT Gateway',
+          'd. 1) Saga Pattern | 2) Replicação assíncrona | 3) Bastion Host',
+          'e. 1) Auto Scaling | 2) Imutabilidade de imagem | 3) Network ACL'
         ]
       },
       {
         id: 4,
-        type: 'short',
-        text: 'Qual protocolo padrão da camada de transporte garante entrega ordenada e confiável de pacotes através do handshake de três vias (SYN, SYN-ACK, ACK)?'
+        type: 'multi_input',
+        intro: 'Analise o código Terraform (storage.tf) apresentado na imagem e responda cada pergunta no respectivo campo abaixo:',
+        subquestions: [
+          'Pergunta 1: Qual tipo de recurso Terraform é utilizado nas linhas 5 a 11 para bloquear ACLs e políticas públicas no bucket?',
+          'Pergunta 2: Após quantos dias os objetos armazenados serão expirados automaticamente segundo a regra de lifecycle?',
+          'Pergunta 3: Qual atributo do bucket é exportado pelo bloco output nas linhas 22 a 24?'
+        ],
+        image: imgTerraformS3,
+        fields: [
+          { label: 'Resposta da Pergunta 1:', placeholder: 'Ex.: aws_s3_bucket_...' },
+          { label: 'Resposta da Pergunta 2:', placeholder: 'Ex.: 90 dias' },
+          { label: 'Resposta da Pergunta 3:', placeholder: 'Ex.: arn / aws_s3_bucket.audit_logs.arn' }
+        ]
       },
       {
         id: 5,
         type: 'mcq',
-        text: 'Observe o diagrama de pipeline de imagem abaixo. Qual componente do Packer é responsável pela etapa 1 marcada com [?] na imagem?',
-        image: imgPacker,
+        intro: 'Examine o arquivo de pipeline CI/CD (.github/workflows/ci.yml) mostrado na imagem e responda às três perguntas:',
+        subquestions: [
+          '1) Em qual evento e branch esse workflow é acionado automaticamente?',
+          '2) Qual diretiva na linha 12 impede que a imagem Docker seja construída caso o job unit-tests falhe?',
+          '3) Como o token de autenticação do registro é passado ao comando docker login sem ficar exposto no código?'
+        ],
+        image: imgGithubActions,
         options: [
-          'a. Variables',
-          'b. Data Sources',
-          'c. Builders',
-          'd. Locals',
-          'e. Artifacts'
+          'a. 1) Pull Request na branch develop | 2) runs-on: ubuntu-latest | 3) Variável de ambiente pública ENV',
+          'b. 1) Push na branch main | 2) needs: unit-tests | 3) Segredo criptografado via secrets.REGISTRY_TOKEN com --password-stdin',
+          'c. 1) Agendamento cron diário | 2) uses: actions/checkout@v4 | 3) Arquivo .env commitado na raiz do repositório',
+          'd. 1) Push em qualquer tag | 2) if: always() | 3) Chave SSH armazenada no Dockerfile',
+          'e. 1) Merge na branch staging | 2) strategy.matrix | 3) Parâmetro --build-arg em texto claro'
         ]
       },
       {
         id: 6,
         type: 'essay',
-        text: 'Analise a topologia de rede exibida na imagem abaixo e responda: qual recurso da AWS deve substituir o bloco [???] para permitir que instâncias em uma sub-rede privada acessem a internet sem receberem tráfego externo?',
-        image: imgNetwork
+        intro: 'Leia atentamente o código Python (catalog_service.py) exibido na imagem e responda às quatro perguntas a seguir:',
+        subquestions: [
+          'a) Qual padrão de cache está implementado na função get_product (Cache-Aside, Write-Through ou Write-Behind)? Justifique com base na ordem de execução das linhas.',
+          'b) Qual é o tempo de expiração (TTL), em segundos e em minutos, definido para o registro salvo no Redis na linha 11?',
+          'c) Qual código de status HTTP é retornado ao cliente caso ocorra uma exceção OperationalError ao consultar o banco de dados?',
+          'd) O que a função retorna quando a consulta SQL não encontra nenhum produto correspondente ao product_id informado?'
+        ],
+        image: imgPythonCache
       },
       {
         id: 7,
         type: 'mcq',
-        text: 'Em segurança de redes na nuvem, qual é a principal diferença entre um Security Group e uma Network ACL (NACL) na AWS?',
+        intro: 'Sobre fluxos de trabalho Git e práticas de integração contínua em equipes DevOps, responda às três perguntas:',
+        subquestions: [
+          '1) No modelo Git Flow tradicional, de qual branch se origina uma branch hotfix/* para correção emergencial em produção?',
+          '2) No Trunk-Based Development, qual mecanismo permite integrar código novo na branch principal mantendo a funcionalidade oculta para usuários até sua ativação?',
+          '3) Qual comando Git reaplica os commits de uma branch sobre o topo de outra criando um histórico linear sem commit de merge?'
+        ],
         options: [
-          'a. Security Groups são stateless e atuam na sub-rede; NACLs são stateful e atuam na instância',
-          'b. Security Groups são stateful e atuam no nível da instância; NACLs são stateless e atuam no nível da sub-rede',
-          'c. Ambos são stateful, porém NACLs suportam apenas regras de permissão (Allow)',
-          'd. Security Groups bloqueiam IPs específicos com regras Deny explícitas',
-          'e. Nenhuma das anteriores'
+          'a. 1) develop | 2) Blue-Green DNS | 3) git cherry-pick',
+          'b. 1) main (ou master) | 2) Feature Flags (Feature Toggles) | 3) git rebase',
+          'c. 1) release/* | 2) Canary Ingress | 3) git reset --hard',
+          'd. 1) feature/* | 2) Shadow Traffic | 3) git revert',
+          'e. 1) staging | 2) Rolling Update | 3) git stash'
         ]
       },
       {
         id: 8,
-        type: 'short',
-        text: 'Qual diretiva de comentário obrigatória deve constar na primeira linha de um arquivo user-data YAML para que o Cloud-init o interprete como configuração declarativa?'
+        type: 'essay',
+        intro: 'Observe o arquivo de configuração /etc/nginx/conf.d/gateway.conf na imagem e responda às três perguntas abaixo:',
+        subquestions: [
+          '1) Qual algoritmo de balanceamento de carga está ativo na linha 2 do bloco upstream e como ele decide qual servidor receberá a próxima requisição?',
+          '2) Por que o encaminhamento dos cabeçalhos X-Real-IP e X-Forwarded-For é indispensável para os logs e regras de segurança das aplicações backend?',
+          '3) Segundo os parâmetros da linha 3, o que acontece se o servidor 10.0.1.10:8080 falhar 3 vezes dentro de uma janela de 30 segundos?'
+        ],
+        image: imgNginxConf
       },
       {
         id: 9,
         type: 'mcq',
-        text: 'Em sistemas de armazenamento distribuído que utilizam algoritmos de consenso como Raft ou Paxos, qual condição é necessária para que o cluster confirme uma operação de escrita com segurança?',
+        intro: 'Analise a saída de diagnóstico do terminal (kubectl) apresentada na imagem e responda às três perguntas:',
+        subquestions: [
+          '1) Qual status de erro cíclico é exibido para o pod api-payments-7d9f8c6b4-x92kp na listagem inicial?',
+          '2) Qual foi a causa exata (Reason) e o código de saída (Exit Code) registrados pelo Kubernetes para o término do container?',
+          '3) Qual alteração no manifesto do Deployment resolve diretamente esse problema?'
+        ],
+        image: imgKubectlLog,
         options: [
-          'a. A gravação precisa ocorrer apenas no nó líder, sem replicação para seguidores',
-          'b. Todos os nós do cluster devem estar online simultaneamente sem exceção',
-          'c. A maioria simples dos nós (quórum) deve confirmar a persistência do registro',
-          'd. O cliente deve enviar a escrita diretamente para cada réplica de forma síncrona',
-          'e. Apenas nós de leitura (read-replicas) validam o hash da transação'
+          'a. 1) ImagePullBackOff | 2) ErrImagePull e Exit Code 1 | 3) Corrigir o nome da tag da imagem no registry',
+          'b. 1) Pending | 2) Unschedulable e Exit Code 0 | 3) Adicionar novos nós worker ao cluster',
+          'c. 1) CrashLoopBackOff | 2) OOMKilled e Exit Code 137 | 3) Aumentar o limite de memória (resources.limits.memory) ou otimizar o consumo de RAM da aplicação',
+          'd. 1) Evicted | 2) DiskPressure e Exit Code 143 | 3) Expandir o volume persistente PVC anexado ao pod',
+          'e. 1) Terminating | 2) SIGTERM e Exit Code 126 | 3) Ajustar a porta da livenessProbe'
         ]
       },
       {
         id: 10,
-        type: 'essay',
-        text: 'Com base no diagrama de roteamento Kubernetes abaixo, identifique o recurso representado por [???] e explique qual é a sua função no gerenciamento de tráfego externo.',
-        image: imgKubernetes
+        type: 'multi_input',
+        intro: 'Analise o arquivo docker-compose.yml exibido na imagem e preencha cada resposta no respectivo campo abaixo:',
+        subquestions: [
+          'Pergunta 1: Qual propriedade definida na rede backend_net (linha 17) isola os containers impedindo acesso externo à internet?',
+          'Pergunta 2: Qual condição em depends_on garante que o container api aguarde o banco PostgreSQL estar pronto para conexões?',
+          'Pergunta 3: Qual é o nome do volume persistente mapeado para /var/lib/postgresql/data?'
+        ],
+        image: imgDockerCompose,
+        fields: [
+          { label: 'Resposta da Pergunta 1:', placeholder: 'Ex.: internal: true' },
+          { label: 'Resposta da Pergunta 2:', placeholder: 'Ex.: service_healthy' },
+          { label: 'Resposta da Pergunta 3:', placeholder: 'Ex.: pg_billing_data' }
+        ]
       },
       {
         id: 11,
         type: 'mcq',
-        text: 'Durante a construção de uma imagem com HashiCorp Packer, qual bloco é executado após o provisionamento para compactar, enviar a imagem para um registro externo ou gerar metadados de manifesto?',
+        intro: 'No contexto de observabilidade de aplicações distribuídas em nuvem, responda às três questões abaixo:',
+        subquestions: [
+          '1) Qual pilar da observabilidade permite acompanhar o ciclo de vida completo e a latência de uma requisição através de vários microsserviços usando um identificador único?',
+          '2) Qual formato é considerado boa prática para emissão de logs de aplicações em containers visando coleta e consulta eficiente em ferramentas como Loki ou Elasticsearch?',
+          '3) No Prometheus, qual tipo de métrica representa um valor cumulativo monotônico que apenas incrementa (ou reinicia em zero), ideal para contabilizar total de requisições?'
+        ],
         options: [
-          'a. Provisioners',
-          'b. Builders',
-          'c. Sources',
-          'd. Post-Processors',
-          'e. Communicators'
+          'a. 1) Métricas | 2) Texto livre não estruturado | 3) Gauge',
+          'b. 1) Distributed Tracing (Rastreamento Distribuído) | 2) JSON estruturado | 3) Counter',
+          'c. 1) Alertmanager | 2) Binário proprietário | 3) Histogram',
+          'd. 1) Health Check | 2) CSV delimitado por ponto e vírgula | 3) Summary',
+          'e. 1) Service Discovery | 2) XML legado | 3) Gauge'
         ]
       },
       {
         id: 12,
-        type: 'short',
-        text: 'Qual é o número da porta TCP padrão utilizada pelo protocolo SSH para acesso remoto seguro a servidores Linux?'
+        type: 'essay',
+        intro: 'Analise o script de automação scripts/deploy.sh apresentado na imagem e responda às três perguntas a seguir:',
+        subquestions: [
+          '1) Explique o efeito técnico individual de cada uma das três opções configuradas na linha 2: -e, -u e -o pipefail.',
+          '2) O que acontecerá na linha 5 caso o pipeline execute esse script sem definir a variável de ambiente IMAGE_TAG?',
+          '3) Como o bloco condicional das linhas 9 a 13 garante a continuidade do serviço se a nova versão falhar ao subir dentro de 90 segundos?'
+        ],
+        image: imgBashDeploy
       },
       {
         id: 13,
         type: 'mcq',
-        text: 'Ao aplicar o Princípio do Menor Privilégio (Least Privilege) em instâncias EC2 que precisam ler objetos de um bucket específico no Amazon S3, qual é a prática recomendada de segurança?',
+        intro: 'Examine a política JSON do AWS IAM (s3-governance-policy.json) na imagem e responda às três perguntas:',
+        subquestions: [
+          '1) Quais operações no bucket empresa-dados-prod são concedidas pelo primeiro bloco Statement?',
+          '2) Em qual condição específica a ação s3:DeleteObject será explicitamente negada pelo segundo bloco?',
+          '3) Na lógica de avaliação de permissões do AWS IAM, qual resultado ocorre se um usuário com essa política tentar apagar um objeto sem autenticação multifator (MFA)?'
+        ],
+        image: imgIamPolicy,
         options: [
-          'a. Armazenar Access Key e Secret Key em variáveis de ambiente dentro da AMI',
-          'b. Conceder a política AdministratorAccess para evitar falhas de permissão em produção',
-          'c. Associar uma IAM Role à instância com permissão restrita apenas de s3:GetObject no bucket específico',
-          'd. Tornar o bucket S3 público para leitura e restringir apenas por User-Agent',
-          'e. Gravar as credenciais IAM diretamente no script user-data do Cloud-init'
+          'a. 1) Leitura e escrita de objetos (GetObject e PutObject) | 2) Quando aws:MultiFactorAuthPresent for false | 3) A exclusão é negada porque um Deny explícito sempre prevalece sobre qualquer Allow',
+          'b. 1) Apenas listagem de buckets (ListAllMyBuckets) | 2) Quando o bucket estiver público | 3) A exclusão é permitida pois o primeiro bloco concede acesso ao mesmo recurso',
+          'c. 1) Exclusão irrestrita de objetos | 2) Quando o usuário usar MFA | 3) O IAM ignora o bloco Condition em políticas S3',
+          'd. 1) Criação de novos buckets | 2) Apenas fora do horário comercial | 3) A ação entra em fila de aprovação manual',
+          'e. 1) Leitura de objetos apenas | 2) Quando a região for diferente de us-east-1 | 3) O Allow tem prioridade por aparecer primeiro no array Statement'
         ]
       },
       {
         id: 14,
         type: 'essay',
-        text: 'Explique a diferença fundamental entre armazenamento em bloco (Block Storage, ex.: AWS EBS) e armazenamento de objetos (Object Storage, ex.: AWS S3) em relação à forma como os dados são organizados e acessados.'
+        intro: 'Sobre práticas de segurança integrada ao ciclo de desenvolvimento (DevSecOps), responda às três perguntas abaixo:',
+        subquestions: [
+          '1) Qual a diferença fundamental entre ferramentas SAST e DAST em relação ao estado da aplicação durante a análise de vulnerabilidades?',
+          '2) Qual é a função da análise SCA (Software Composition Analysis) ao auditar arquivos de manifesto como package-lock.json, requirements.txt ou pom.xml?',
+          '3) Por que o uso de credenciais dinâmicas com tempo de vida curto (TTL) geradas por um cofre de segredos é superior a senhas estáticas em variáveis de ambiente?'
+        ]
       },
       {
         id: 15,
         type: 'mcq',
-        text: 'Observe o fluxo de trabalho do Terraform ilustrado na imagem. Qual comando deve preencher a etapa 2 marcada com [???]?',
-        image: imgTerraform,
+        intro: 'Analise o trecho SQL (transferencia.sql) apresentado na imagem e responda às três perguntas:',
+        subquestions: [
+          '1) Qual mecanismo de controle de concorrência a cláusula FOR UPDATE na linha 4 aplica sobre o registro da conta id = 10?',
+          '2) Qual propriedade ACID assegura que, caso o segundo UPDATE falhe após o primeiro ter sido executado, nenhuma alteração parcial seja persistida?',
+          '3) Considerando o índice composto (cliente_id, criado_em) criado na linha 1, qual condição de busca aproveita a ordenação inicial do índice?'
+        ],
+        image: imgSqlAudit,
         options: [
-          'a. terraform validate',
-          'b. terraform plan',
-          'c. terraform refresh',
-          'd. terraform import',
-          'e. terraform fmt'
+          'a. 1) Bloqueio exclusivo em nível de linha (row-level lock) até o fim da transação | 2) Atomicidade | 3) Consultas filtrando por cliente_id (ou cliente_id e criado_em)',
+          'b. 1) Bloqueio global de leitura em todo o banco | 2) Isolamento eventual | 3) Consultas filtrando exclusivamente por criado_em sem cliente_id',
+          'c. 1) Replicação assíncrona entre nós | 2) Durabilidade | 3) Ordenação por saldo decrescente',
+          'd. 1) Limpeza automática de cache | 2) Consistência de esquema | 3) Consultas na tabela contas',
+          'e. 1) Particionamento por hash | 2) Disponibilidade | 3) Busca textual full-text'
         ]
       },
       {
         id: 16,
-        type: 'short',
-        text: 'Qual formato de serialização de dados baseado em indentação é utilizado como padrão nos manifestos do Kubernetes e arquivos #cloud-config?'
+        type: 'multi_input',
+        intro: 'Analise a saída dos comandos de rede Linux (ss e iptables) na imagem e preencha cada resposta nos campos abaixo:',
+        subquestions: [
+          'Pergunta 1: Por que o PostgreSQL na porta 5432 não receberá conexões de outros servidores da rede mesmo se uma regra ACCEPT for adicionada no iptables?',
+          'Pergunta 2: Qual endereço IP de escuta na porta 8080 indica que o processo Java aceita conexões em todas as interfaces de rede disponíveis?',
+          'Pergunta 3: Qual é a política padrão (policy) configurada para pacotes na chain INPUT do iptables?'
+        ],
+        image: imgLinuxNet,
+        fields: [
+          { label: 'Resposta da Pergunta 1:', placeholder: 'Ex.: Escuta apenas em localhost (127.0.0.1)' },
+          { label: 'Resposta da Pergunta 2:', placeholder: 'Ex.: 0.0.0.0' },
+          { label: 'Resposta da Pergunta 3:', placeholder: 'Ex.: DROP' }
+        ]
       },
       {
         id: 17,
         type: 'mcq',
-        text: 'No protocolo HTTPS, qual é o papel principal do handshake TLS realizado antes da transferência dos dados da aplicação?',
+        intro: 'Responda às três perguntas sobre protocolos da camada de aplicação, DNS e segurança TLS:',
+        subquestions: [
+          '1) Qual tipo de registro DNS cria um alias apontando um nome de subdomínio para outro nome de domínio canônico em vez de um endereço IP?',
+          '2) Qual código de status HTTP indica redirecionamento permanente exigindo que o cliente mantenha o mesmo método HTTP da requisição original (ex.: POST continua POST)?',
+          '3) Qual extensão do protocolo TLS permite que o cliente informe o hostname desejado logo no início do handshake, possibilitando múltiplos certificados HTTPS no mesmo IP?'
+        ],
         options: [
-          'a. Substituir o protocolo TCP por UDP para reduzir a latência de pacotes',
-          'b. Autenticar a identidade do servidor via certificado digital e negociar chaves simétricas de sessão',
-          'c. Comprimir imagens estáticas no navegador sem necessidade de proxy reverso',
-          'd. Bloquear requisições HTTP GET provenientes de redes privadas',
-          'e. Realizar balanceamento de carga DNS entre múltiplas regiões'
+          'a. 1) Registro A | 2) HTTP 302 | 3) HSTS',
+          'b. 1) Registro CNAME | 2) HTTP 308 | 3) SNI (Server Name Indication)',
+          'c. 1) Registro MX | 2) HTTP 301 | 3) OCSP Stapling',
+          'd. 1) Registro PTR | 2) HTTP 307 | 3) mTLS',
+          'e. 1) Registro TXT | 2) HTTP 204 | 3) ALPN'
         ]
       },
       {
         id: 18,
         type: 'essay',
-        text: 'Descreva como o mecanismo de Health Check de um Application Load Balancer (ALB) atua em conjunto com um Auto Scaling Group quando uma instância da aplicação para de responder.'
+        intro: 'Analise o playbook Ansible (hardening-ssh.yml) exibido na imagem e responda às três perguntas a seguir:',
+        subquestions: [
+          '1) Explique o conceito de idempotência aplicado a esse playbook caso ele seja executado duas vezes seguidas no mesmo grupo de servidores webservers.',
+          '2) Em que momento do ciclo de execução o handler Reiniciar SSH será disparado e o que acontece se o arquivo /etc/ssh/sshd_config já contiver exatamente PermitRootLogin no?',
+          '3) Qual diretiva na linha 3 garante permissão de escrita em arquivos protegidos do diretório /etc/ssh/?'
+        ],
+        image: imgAnsiblePlaybook
       },
       {
         id: 19,
         type: 'mcq',
-        text: 'Em redes de containers Docker, qual é a principal característica do modo de rede "bridge" padrão em comparação com o modo "host"?',
+        intro: 'Sobre armazenamento distribuído, consistência e tolerância a falhas, responda às três questões abaixo:',
+        subquestions: [
+          '1) Segundo o Teorema CAP, na ocorrência de uma partição de rede (P), entre quais duas propriedades um sistema distribuído deve optar?',
+          '2) Qual técnica mapeia tanto os nós do cluster quanto as chaves de dados em um anel lógico de hash para minimizar a realocação quando nós são adicionados ou removidos?',
+          '3) Qual modelo de consistência garante que qualquer operação de leitura retorne sempre o valor da escrita mais recente confirmada no sistema?'
+        ],
         options: [
-          'a. No modo bridge, o container compartilha diretamente a pilha de rede e portas do host sem isolamento',
-          'b. O modo bridge cria uma rede virtual isolada onde containers se comunicam por IP interno e exigem mapeamento de portas (-p) para exposição externa',
-          'c. O modo bridge desabilita o DNS interno entre containers na mesma rede',
-          'd. O modo host exige obrigatoriamente o uso de NAT para cada porta exposta',
-          'e. Ambos possuem exatamente o mesmo comportamento de isolamento de interfaces'
+          'a. 1) Latência e Throughput | 2) Round-Robin simples | 3) Consistência eventual',
+          'b. 1) Consistência (Consistency) e Disponibilidade (Availability) | 2) Consistent Hashing | 3) Consistência forte (Strong Consistency)',
+          'c. 1) Durabilidade e Compressão | 2) RAID 0 | 3) Consistência causal',
+          'd. 1) Segurança e Escalabilidade | 2) Sharding por intervalo fixo | 3) Read-your-writes',
+          'e. 1) Atomicidade e Isolamento | 2) Quorum assimétrico | 3) Consistência fraca'
         ]
       },
       {
         id: 20,
-        type: 'short',
-        text: 'Qual sigla designa o sistema hierárquico responsável por traduzir nomes de domínio legíveis em endereços IP na internet?'
+        type: 'essay',
+        intro: 'Observe a configuração de backend remoto do Terraform (backend.tf) na imagem e responda às três perguntas a seguir:',
+        subquestions: [
+          '1) Qual problema crítico de concorrência em equipe é evitado pela configuração dynamodb_table = "terraform-locks" na linha 6?',
+          '2) Por que armazenar o arquivo terraform.tfstate em um bucket S3 remoto com encrypt = true é mais seguro e eficiente do que mantê-lo commitado no repositório Git?',
+          '3) O que acontecerá se um segundo membro da equipe executar terraform apply enquanto o bloqueio no DynamoDB já estiver ativo?'
+        ],
+        image: imgTfBackend
       }
     ];
 
@@ -774,23 +1208,52 @@
     const flagged = {};
 
     // =========================================================================
-    // 4. RENDERIZAÇÃO DA QUESTÃO ATUAL (1 POR PÁGINA)
+    // 4. VERIFICAÇÃO DE RESPOSTA SALVA (SUPORTA MCQ, ESSAY E MULTI-INPUT)
+    // =========================================================================
+    function isQuestionAnswered(q) {
+      const ans = answers[q.id];
+      if (ans === undefined || ans === null) return false;
+
+      if (q.type === 'mcq') {
+        return typeof ans === 'number';
+      }
+      if (q.type === 'essay') {
+        return String(ans).trim() !== '';
+      }
+      if (q.type === 'multi_input') {
+        if (!Array.isArray(ans)) return false;
+        return ans.some(item => String(item || '').trim() !== '');
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // 5. RENDERIZAÇÃO DA QUESTÃO ATUAL (1 POR PÁGINA)
     // =========================================================================
     function renderPage() {
       const q = questions[currentPage];
-      document.title = `Exercício de fixação - Cloud-init, Packer, Armazenamento distribuído, Segurança e Redes (página ${currentPage + 1} de ${questions.length}) | Aponti Academy`;
+      document.title = `Avaliação Prática - Arquitetura Cloud, Containers, IaC, Redes e Segurança (página ${currentPage + 1} de ${questions.length}) | Aponti Academy`;
 
       // Atualiza painel esquerdo
       document.getElementById('q-number').textContent = q.id;
       const stateEl = document.getElementById('q-state');
-      const hasAnswer = answers[q.id] !== undefined && String(answers[q.id]).trim() !== '';
+      const hasAnswer = isQuestionAnswered(q);
       stateEl.textContent = hasAnswer ? 'Resposta salva' : 'Ainda não respondida';
       stateEl.className = hasAnswer ? 'state answered' : 'state';
 
       document.getElementById('flag-text').textContent = flagged[q.id] ? 'Desmarcar questão' : 'Marcar questão';
-      document.getElementById('flag-icon').style.color = flagged[q.id] ? '#dc3545' : '#0f6cbf';
+      document.getElementById('flag-svg').style.color = flagged[q.id] ? '#dc3545' : '#0f6cbf';
 
-      // Monta o HTML da questão (.que > .qtext + .answer)
+      // Monta enunciado com múltiplas perguntas + imagem de código
+      const subqHTML = q.subquestions && q.subquestions.length
+        ? `<ul class="subquestions-list">${q.subquestions.map(sq => `<li>${sq}</li>`).join('')}</ul>`
+        : '';
+
+      const imgHTML = q.image
+        ? `<img src="${q.image}" alt="Trecho de código ou terminal da questão ${q.id}">`
+        : '';
+
+      // Monta área de resposta conforme tipo
       const mount = document.getElementById('question-mount');
       let answerHTML = '';
 
@@ -811,26 +1274,41 @@
       } else if (q.type === 'essay') {
         const val = answers[q.id] || '';
         answerHTML += `
-          <div class="prompt">Sua resposta:</div>
+          <div class="prompt">Sua resposta (responda todos os itens do enunciado):</div>
           <div class="answer">
-            <textarea oninput="saveText(${q.id}, this.value)" onchange="saveText(${q.id}, this.value)" placeholder="Digite sua resposta...">${val}</textarea>
+            <textarea oninput="saveText(${q.id}, this.value)" onchange="saveText(${q.id}, this.value)" placeholder="Digite sua resposta estruturada para cada pergunta acima...">${val}</textarea>
           </div>
         `;
-      } else if (q.type === 'short') {
-        const val = answers[q.id] || '';
-        answerHTML += `
-          <div class="prompt">Resposta:</div>
-          <div class="answer">
-            <input type="text" value="${val.replace(/"/g, '"')}" oninput="saveText(${q.id}, this.value)" onchange="saveText(${q.id}, this.value)" placeholder="Resposta curta...">
-          </div>
-        `;
+      } else if (q.type === 'multi_input') {
+        const currentArr = Array.isArray(answers[q.id]) ? answers[q.id] : [];
+        answerHTML += `<div class="prompt">Preencha cada sub-questão abaixo:</div><div class="subquestion-group">`;
+        q.fields.forEach((field, fIdx) => {
+          const fVal = (currentArr[fIdx] || '').replace(/"/g, '"');
+          answerHTML += `
+            <div class="subquestion">
+              <label class="subquestion-label" for="q_${q.id}_sub_${fIdx}">${field.label}</label>
+              <input
+                type="text"
+                id="q_${q.id}_sub_${fIdx}"
+                name="q_${q.id}_sub_${fIdx}"
+                value="${fVal}"
+                placeholder="${field.placeholder}"
+                oninput="saveSubText(${q.id}, ${fIdx}, this.value)"
+                onchange="saveSubText(${q.id}, ${fIdx}, this.value)"
+              >
+            </div>
+          `;
+        });
+        answerHTML += `</div>`;
       }
-
-      const imgHTML = q.image ? `<img src="${q.image}" alt="Diagrama da questão ${q.id}">` : '';
 
       mount.innerHTML = `
         <div class="que" id="question-${q.id}">
-          <div class="qtext">${q.text}${imgHTML}</div>
+          <div class="qtext">
+            <p>${q.intro}</p>
+            ${subqHTML}
+            ${imgHTML}
+          </div>
           ${answerHTML}
         </div>
       `;
@@ -854,9 +1332,18 @@
       updateStatusOnly(qId);
     }
 
+    function saveSubText(qId, fieldIdx, value) {
+      if (!Array.isArray(answers[qId])) {
+        answers[qId] = [];
+      }
+      answers[qId][fieldIdx] = value;
+      updateStatusOnly(qId);
+    }
+
     function updateStatusOnly(qId) {
+      const q = questions.find(item => item.id === qId);
       const stateEl = document.getElementById('q-state');
-      const hasAnswer = answers[qId] !== undefined && String(answers[qId]).trim() !== '';
+      const hasAnswer = q ? isQuestionAnswered(q) : false;
       stateEl.textContent = hasAnswer ? 'Resposta salva' : 'Ainda não respondida';
       stateEl.className = hasAnswer ? 'state answered' : 'state';
       renderNavButtons();
@@ -873,7 +1360,7 @@
       container.innerHTML = '';
       questions.forEach((q, index) => {
         const isCurrent = index === currentPage;
-        const isAnswered = answers[q.id] !== undefined && String(answers[q.id]).trim() !== '';
+        const isAnswered = isQuestionAnswered(q);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `qnbutton ${isCurrent ? 'current' : ''} ${isAnswered ? 'answered' : ''}`;
@@ -896,14 +1383,14 @@
 
     function finishAttempt() {
       const total = questions.length;
-      const respondidas = Object.values(answers).filter(v => v !== undefined && String(v).trim() !== '').length;
+      const respondidas = questions.filter(q => isQuestionAnswered(q)).length;
       alert(`Simulação finalizada!\nQuestões respondidas: ${respondidas} de ${total}.`);
     }
 
     // =========================================================================
-    // 5. CRONÔMETRO REGRESSIVO
+    // 6. CRONÔMETRO REGRESSIVO
     // =========================================================================
-    let remainingSeconds = 35 * 60;
+    let remainingSeconds = 45 * 60;
     setInterval(() => {
       if (remainingSeconds > 0) {
         remainingSeconds--;
